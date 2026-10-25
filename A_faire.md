@@ -70,3 +70,48 @@ annotation azo apetraka am methode @urlMapping : mila variable io annotation io
 - manao fonction miliste zavatra 
 - ModelAndView 
   
+## sprint 8 
+input type file 
+rehefa tong any anaty serveur de misy type hoe file ve ? 
+misy fichier misy file tonga ao 
+manao formulaire de le actions any le formumaire zany makany 
+formulaire ajout methode save 
+mitontona ao am save de manana instance de atreo loaa
+
+raha amny champ anah formulaire misy type file 
+mila tonga ao anaty champ
+stockena any anaty serveur ve sa base de donnée 
+aona ny atongavany ao am type d'actions any zany 
+
+mandray parametre 
+
+manamboatra objet (okey)
+traitement anah file 
+ao anaty objet employe mandray CIN type byte => de bindena 
+manana class employe model employe nom , .... 
+employe scan cin ohatra  => type tableau byte
+asiana map no mety ao anaty objet 
+
+micreer class de le classe tsika no atao type any  => mapfile attribut filename ,...  de le tableau anah byte 
+ohatra andefa any le recto any le zavatra de instancena aty amny frameword , recto cin ao anaty input rectoCIN type file
+raha misy type rectoCIN misy amny parametre de micreer instance anah mapfile de azo alohany request de alaiko ny anarany aveo
+
+- creation d'une classe : nom du fichier , extensions , byte[]
+
+sauvegarder anaty fichier le byte 
+servlet de porduction 
+atao anaty properties le nom anle fichier apina anleizy fa tsy atao en dur 
+
+## sprint 10 : 
+method d'action , controller developpeur associena am url , misy amle methode reny tsy maintsy connecte vo afaka miexecuter azy 
+ty role etudiant vo afaka miexecuter anty 
+
+manao anotation vaovao 
+    auth : methode de verification 
+    raha misy aniny de jereny any anaty session 
+    inona ny anaranle variable fa authentifier le olona sa tsia : par convention (non) , anatina web.xml rehefa hidefinir anle frontservlet 
+    de ao manisy init-param : ty nenarany variable necessaire ijerena oe connecte le olona sa tsia 
+
+
+
+    mandray note 

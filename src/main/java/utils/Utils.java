@@ -94,9 +94,6 @@ public class Utils {
         }     
     }
     
-
-    // 🚀 La méthode buildRoutingTable adaptée !
-    // Elle n'est plus statique pour pouvoir utiliser 'getListClass' et est 100% compatible avec tes objets
     public void buildRoutingTable(Map<UrlMethod, UrlMethodMapping> routes, Class<?> annotationController) {
         
         // 1. On récupère directement les classes de contrôleurs
@@ -176,7 +173,6 @@ public class Utils {
         return prefix + viewName + suffix;
     }
 
-
     public Object executeController(UrlMethodMapping routeMapping, HttpServletRequest request, HttpServletResponse response) 
             throws Exception {
         
@@ -188,17 +184,53 @@ public class Utils {
         return routeMapping.getMethod().invoke(controllerInstance, methodArguments);
     }
 
+    // Méthode utilitaire pour convertir les paramètres HTTP (String) dans les types Java courants
+    private Object convertType(String value, Class<?> targetType) {
+        if (value == null) {
+            // Retourne la valeur par défaut si le paramètre est absent
+            if (targetType.isPrimitive()) {
+                if (targetType == int.class) return 0;
+                if (targetType == long.class) return 0L;
+                if (targetType == double.class) return 0.0;
+                if (targetType == boolean.class) return false;
+            }
+            return null;
+        }
+
+        if (targetType == String.class) {
+            return value;
+        } else if (targetType == int.class || targetType == Integer.class) {
+            return Integer.parseInt(value);
+        } else if (targetType == long.class || targetType == Long.class) {
+            return Long.parseLong(value);
+        } else if (targetType == double.class || targetType == Double.class) {
+            return Double.parseDouble(value);
+        } else if (targetType == boolean.class || targetType == Boolean.class) {
+            return Boolean.parseBoolean(value);
+        }
+
+        return value;
+    }
+
     public Object[] resolveArguments(Method method, HttpServletRequest request, HttpServletResponse response) {
-        Class<?>[] parameterTypes = method.getParameterTypes();
-        Object[] arguments = new Object[parameterTypes.length];
+    // Utilise method.getParameters() pour récupérer les noms (nécessite -parameters)
+        java.lang.reflect.Parameter[] parameters = method.getParameters();
+        Object[] arguments = new Object[parameters.length];
         
-        for (int i = 0; i < parameterTypes.length; i++) {
-            if (parameterTypes[i] == HttpServletRequest.class) {
+        for (int i = 0; i < parameters.length; i++) {
+            java.lang.reflect.Parameter parameter = parameters[i];
+            Class<?> paramType = parameter.getType();
+            
+            if (paramType == HttpServletRequest.class) {
                 arguments[i] = request;
-            } else if (parameterTypes[i] == HttpServletResponse.class) {
+            } else if (paramType == HttpServletResponse.class) {
                 arguments[i] = response;
             } else {
-                arguments[i] = null; // Paramètre non pris en charge pour le moment
+                String paramName = parameter.getName();
+                
+                String paramValue = request.getParameter(paramName);
+                
+                arguments[i] = convertType(paramValue, paramType);
             }
         }
         return arguments;

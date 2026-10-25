@@ -45,7 +45,7 @@ public class FrontControllerServlet extends HttpServlet {
         } catch (Exception e) {
             utils.handleError(response, e);
         }
-    }
+    } 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {

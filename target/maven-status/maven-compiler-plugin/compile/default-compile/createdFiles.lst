@@ -2,6 +2,7 @@ utils/Utils.class
 utils/UrlMethod.class
 utils/UrlMethodMapping.class
 listener/FrameworkContextListener.class
+utils/FileDetail.class
 annotation/UrlMapping.class
 entity/ModelAndView.class
 annotation/Controller.class

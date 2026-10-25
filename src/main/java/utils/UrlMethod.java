@@ -1,7 +1,6 @@
 package utils;
 
-import java.util.Objects;
-
+import java.util.*;
 public class UrlMethod {
     private String url;
     private String method;
@@ -15,6 +14,7 @@ public class UrlMethod {
     public String getMethod() {
         return method; 
     }
+    public UrlMethod(){}
    @Override
     public boolean equals(Object obj) {
         // 1. Si c'est exactement le même objet en mémoire, ils sont égaux
@@ -38,5 +38,24 @@ public class UrlMethod {
     public int hashCode() {
         return Objects.hash(url, method);
     }
+    
+    public boolean checkUrl(String url){
+        String [] urls = url.split("?") ;
+        if(urls.length == 0 ){
+            return false ; 
+        }
+        return true ;  
+    } 
 
-}
+    public Map<String , Object> getParameter(String url){
+        String [] urls = url.split("?") ;
+        Map<String , Object> urlParameter = new HashMap<>() ; 
+        String [] urlsParametre = urls[1].split("&") ;
+        for(String uP : urlsParametre){
+            String [] element = uP.split("=") ; 
+            urlParameter.put(element[0] , element[1]) ; 
+        }
+        return  urlParameter ; 
+    }
+} 
+// localhost:8080//apppp/test?id=09&
