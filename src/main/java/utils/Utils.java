@@ -3,16 +3,21 @@ package utils;
 import annotation.UrlMapping;
 import entity.ModelAndView;
 import jakarta.servlet.ServletContext;
+import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.Part;
 
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.lang.reflect.Method;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Properties;
 import java.util.Set;
 import org.reflections.Reflections;
 import org.reflections.scanners.Scanners;
@@ -225,6 +230,8 @@ public class Utils {
                 arguments[i] = request;
             } else if (paramType == HttpServletResponse.class) {
                 arguments[i] = response;
+            } else if (paramType == FileDetail.class) {
+                arguments[i] = resolveFile(parameter.getName(), request);
             } else {
                 String paramName = parameter.getName();
                 
@@ -234,6 +241,48 @@ public class Utils {
             }
         }
         return arguments;
+    }
+
+    private FileDetail resolveFile(String parameterName, HttpServletRequest request) {
+        String contentType = request.getContentType();
+        if (contentType == null || !contentType.toLowerCase(Locale.ROOT).startsWith("multipart/")) {
+            return null;
+        }
+
+        try {
+            Part part = request.getPart(parameterName);
+            return FileDetail.fromPart(part);
+        } catch (IOException | ServletException e) {
+            throw new IllegalArgumentException(
+                    "Impossible de lire le fichier multipart '" + parameterName + "'", e);
+        }
+    }
+
+    public Path saveUploadedFile(FileDetail file) throws IOException {
+        if (file == null) {
+            throw new IllegalArgumentException("Le fichier à sauvegarder est obligatoire");
+        }
+
+        String directory = null;
+        try (java.io.InputStream propertiesStream = Utils.class.getClassLoader()
+                .getResourceAsStream("application.properties")) {
+            if (propertiesStream != null) {
+                Properties properties = new Properties();
+                properties.load(propertiesStream);
+                directory = properties.getProperty("file.upload.directory");
+            }
+        }
+
+        if (servletContext != null) {
+            String configuredDirectory = servletContext.getInitParameter("file.upload.directory");
+            if (configuredDirectory != null && !configuredDirectory.isBlank()) {
+                directory = configuredDirectory;
+            }
+        }
+        if (directory == null || directory.isBlank()) {
+            directory = "uploads";
+        }
+        return file.save(Path.of(directory));
     }
 
     public void handleResult(Object result, HttpServletRequest request, HttpServletResponse response) 
@@ -323,4 +372,3 @@ public class Utils {
     }
 
 } 
-

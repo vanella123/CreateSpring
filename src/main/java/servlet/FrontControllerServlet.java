@@ -10,6 +10,7 @@ import utils.UrlMethodMapping;
 import utils.Utils;
 import listener.FrameworkContextListener;
 @WebServlet("/")
+@MultipartConfig
 public class FrontControllerServlet extends HttpServlet {
     private List<String> listClass;
     private Map<UrlMethod, UrlMethodMapping> mapping;
