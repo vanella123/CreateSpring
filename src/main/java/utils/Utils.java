@@ -2,10 +2,12 @@ package utils;
 
 import annotation.UrlMapping;
 import entity.ModelAndView;
+import entity.MySession;
 import jakarta.servlet.ServletContext;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import jakarta.servlet.http.Part;
 
 import java.io.IOException;
@@ -14,6 +16,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -22,7 +25,6 @@ import java.util.Properties;
 import java.util.Set;
 import org.reflections.Reflections;
 import org.reflections.scanners.Scanners;
-import entity.* ; 
 public class Utils {
     private ServletContext servletContext;
 
@@ -187,7 +189,33 @@ public class Utils {
                                                 .newInstance();
         
         Object[] methodArguments = resolveArguments(routeMapping.getMethod(), request, response);
-        return routeMapping.getMethod().invoke(controllerInstance, methodArguments);
+        Object result = routeMapping.getMethod().invoke(controllerInstance, methodArguments);
+        synchronizeSession(methodArguments, request);
+        return result;
+    }
+
+    private void synchronizeSession(Object[] methodArguments, HttpServletRequest request) {
+        for (Object argument : methodArguments) {
+            if (!(argument instanceof MySession mySession)) {
+                continue;
+            }
+
+            HttpSession httpSession = request.getSession();
+            Map<String, Object> attributes = mySession.getAttributes();
+            for (String initialName : mySession.getInitialAttributeNames()) {
+                if (!attributes.containsKey(initialName)) {
+                    httpSession.removeAttribute(initialName);
+                }
+            }
+            for (Map.Entry<String, Object> attribute : attributes.entrySet()) {
+                if (attribute.getValue() == null) {
+                    httpSession.removeAttribute(attribute.getKey());
+                } else {
+                    httpSession.setAttribute(attribute.getKey(), attribute.getValue());
+                }
+            }
+            return;
+        }
     }
 
     // Méthode utilitaire pour convertir les paramètres HTTP (String) dans les types Java courants
@@ -233,6 +261,7 @@ public class Utils {
         return value;
     }
 
+
     private boolean checkType(Class<?> targetType){
         return targetType == String.class
                 || targetType == int.class || targetType == Integer.class
@@ -248,6 +277,7 @@ public class Utils {
     public Object[] resolveArguments(Method method, HttpServletRequest request, HttpServletResponse response) {
         java.lang.reflect.Parameter[] parameters = method.getParameters();
         Object[] arguments = new Object[parameters.length];
+        MySession mySession = null;
         
         for (int i = 0; i < parameters.length; i++) {
             java.lang.reflect.Parameter parameter = parameters[i];
@@ -257,6 +287,11 @@ public class Utils {
                 arguments[i] = request;
             } else if (paramType == HttpServletResponse.class) {
                 arguments[i] = response;
+            } else if (paramType == MySession.class) {
+                if (mySession == null) {
+                    mySession = loadSession(request.getSession());
+                }
+                arguments[i] = mySession;
             } else if (paramType == FileDetail.class) {
                 arguments[i] = resolveFile(parameter.getName(), request);
             } else if (checkType(paramType)) {
@@ -274,6 +309,16 @@ public class Utils {
             }
         }
         return arguments;
+    }
+
+    private MySession loadSession(HttpSession httpSession) {
+        Map<String, Object> attributes = new HashMap<>();
+        Enumeration<String> names = httpSession.getAttributeNames();
+        while (names.hasMoreElements()) {
+            String name = names.nextElement();
+            attributes.put(name, httpSession.getAttribute(name));
+        }
+        return new MySession(attributes);
     }
 
     public Object buildObject(HttpServletRequest request, Object obj) throws IllegalAccessException {
