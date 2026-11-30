@@ -68,4 +68,13 @@ public String afficherNotes() {
     return "Notes de l'étudiant";
 }
 ```
+
+## Cycle de vie des contrôleurs
+
+Le framework conserve une seule instance de chaque classe de contrôleur pour toute
+la durée de vie de son `Utils` (créé une fois par le `FrontControllerServlet`).
+Toutes les routes d'une même classe utilisent donc cette instance, même si elles
+pointent vers des méthodes différentes. Les contrôleurs étant partagés entre les
+requêtes, leurs champs ne doivent pas contenir de données propres à une requête;
+utilisez les paramètres de méthode, la requête ou la session pour ces données.
   
