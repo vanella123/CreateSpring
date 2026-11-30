@@ -27,6 +27,7 @@ import org.reflections.Reflections;
 import org.reflections.scanners.Scanners;
 public class Utils {
     private ServletContext servletContext;
+    private final Map<Class<?>, Object> controllerInstances = new HashMap<>();
 
     public Utils(ServletContext servletContext) {
         this.servletContext = servletContext;
@@ -184,9 +185,7 @@ public class Utils {
     public Object executeController(UrlMethodMapping routeMapping, HttpServletRequest request, HttpServletResponse response) 
             throws Exception {
         
-        Object controllerInstance = routeMapping.getControllerClass()
-                                                .getDeclaredConstructor()
-                                                .newInstance();
+        Object controllerInstance = getControllerInstance(routeMapping.getControllerClass());
         
         Object[] methodArguments = resolveArguments(routeMapping.getMethod(), request, response);
         Object result = routeMapping.getMethod().invoke(controllerInstance, methodArguments);
@@ -215,6 +214,17 @@ public class Utils {
                 }
             }
             return;
+        }
+    }
+
+    private Object getControllerInstance(Class<?> controllerClass) throws ReflectiveOperationException {
+        synchronized (controllerInstances) {
+            Object controllerInstance = controllerInstances.get(controllerClass);
+            if (controllerInstance == null) {
+                controllerInstance = controllerClass.getDeclaredConstructor().newInstance();
+                controllerInstances.put(controllerClass, controllerInstance);
+            }
+            return controllerInstance;
         }
     }
 

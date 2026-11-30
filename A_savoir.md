@@ -29,4 +29,52 @@ c'est la methode ProcessRequest qui le fait
         (`getExtension()`) et le contenu (`getBytes()`). La sauvegarde utilise le
         répertoire configuré par `file.upload.directory`; le nom du fichier est
         nettoyé avant l'écriture pour empêcher une sortie du dossier de destination.
+
+## Protection d'une route par authentification
+
+L'annotation `@Auth` protège une méthode annotée avec `@UrlMapping`. Le framework
+vérifie que la session HTTP existe et contient une valeur non nulle pour la clé
+configurée dans le paramètre d'initialisation `auth.session.attribute`. Une valeur
+booléenne `false` ou une chaîne vide ne valide pas l'authentification. En l'absence
+de session authentifiée, la route répond avec le statut HTTP 401 sans appeler le
+contrôleur.
+
+Déclarez le nom de la clé de session sur le servlet frontal dans le `web.xml` de
+l'application :
+
+```xml
+<servlet>
+    <servlet-name>servlet.FrontControllerServlet</servlet-name>
+    <servlet-class>servlet.FrontControllerServlet</servlet-class>
+    <init-param>
+        <param-name>auth.session.attribute</param-name>
+        <param-value>utilisateurConnecte</param-value>
+    </init-param>
+</servlet>
+<servlet-mapping>
+    <servlet-name>servlet.FrontControllerServlet</servlet-name>
+    <url-pattern>/</url-pattern>
+</servlet-mapping>
+```
+
+Le code de connexion de l'application doit enregistrer l'utilisateur sous cette
+clé, par exemple `request.getSession().setAttribute("utilisateurConnecte", utilisateur)`.
+Une route protégée s'écrit ainsi :
+
+```java
+@Auth
+@UrlMapping(url = "/notes", method = "GET")
+public String afficherNotes() {
+    return "Notes de l'étudiant";
+}
+```
+
+## Cycle de vie des contrôleurs
+
+Le framework conserve une seule instance de chaque classe de contrôleur pour toute
+la durée de vie de son `Utils` (créé une fois par le `FrontControllerServlet`).
+Toutes les routes d'une même classe utilisent donc cette instance, même si elles
+pointent vers des méthodes différentes. Les contrôleurs étant partagés entre les
+requêtes, leurs champs ne doivent pas contenir de données propres à une requête;
+utilisez les paramètres de méthode, la requête ou la session pour ces données.
   
