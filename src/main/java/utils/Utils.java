@@ -10,6 +10,7 @@ import jakarta.servlet.http.Part;
 
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -21,7 +22,7 @@ import java.util.Properties;
 import java.util.Set;
 import org.reflections.Reflections;
 import org.reflections.scanners.Scanners;
-
+import entity.* ; 
 public class Utils {
     private ServletContext servletContext;
 
@@ -77,7 +78,7 @@ public class Utils {
             }
             
             if (!routeTrouvee) {
-                response.add("❌ Erreur 404 : Aucune méthode ne correspond à l'URL " + requestURI);
+                response.add("Erreur 404 : Aucune méthode ne correspond à l'URL " + requestURI);
                 response.add("Voici la liste des routes disponibles dans l'application : ");
                 
                 for (String className : listeClasse) {
@@ -130,7 +131,7 @@ public class Utils {
             }
         }
 
-    }
+    } 
      public Map<UrlMethod, UrlMethodMapping> mappingMethodUrl(Class<?> annotationController) throws Exception {
         Map<UrlMethod, UrlMethodMapping> mapping = new HashMap<>();
         String namePackage = servletContext.getInitParameter("package.controller");
@@ -197,6 +198,10 @@ public class Utils {
                 if (targetType == int.class) return 0;
                 if (targetType == long.class) return 0L;
                 if (targetType == double.class) return 0.0;
+                if (targetType == float.class) return 0.0f;
+                if (targetType == short.class) return (short) 0;
+                if (targetType == byte.class) return (byte) 0;
+                if (targetType == char.class) return '\0';
                 if (targetType == boolean.class) return false;
             }
             return null;
@@ -210,6 +215,17 @@ public class Utils {
             return Long.parseLong(value);
         } else if (targetType == double.class || targetType == Double.class) {
             return Double.parseDouble(value);
+        } else if (targetType == float.class || targetType == Float.class) {
+            return Float.parseFloat(value);
+        } else if (targetType == short.class || targetType == Short.class) {
+            return Short.parseShort(value);
+        } else if (targetType == byte.class || targetType == Byte.class) {
+            return Byte.parseByte(value);
+        } else if (targetType == char.class || targetType == Character.class) {
+            if (value.length() != 1) {
+                throw new IllegalArgumentException("Une valeur d'un seul caractère est attendue");
+            }
+            return value.charAt(0);
         } else if (targetType == boolean.class || targetType == Boolean.class) {
             return Boolean.parseBoolean(value);
         }
@@ -217,8 +233,19 @@ public class Utils {
         return value;
     }
 
+    private boolean checkType(Class<?> targetType){
+        return targetType == String.class
+                || targetType == int.class || targetType == Integer.class
+                || targetType == long.class || targetType == Long.class
+                || targetType == double.class || targetType == Double.class
+                || targetType == float.class || targetType == Float.class
+                || targetType == short.class || targetType == Short.class
+                || targetType == byte.class || targetType == Byte.class
+                || targetType == char.class || targetType == Character.class
+                || targetType == boolean.class || targetType == Boolean.class;
+    }
+   
     public Object[] resolveArguments(Method method, HttpServletRequest request, HttpServletResponse response) {
-    // Utilise method.getParameters() pour récupérer les noms (nécessite -parameters)
         java.lang.reflect.Parameter[] parameters = method.getParameters();
         Object[] arguments = new Object[parameters.length];
         
@@ -232,15 +259,43 @@ public class Utils {
                 arguments[i] = response;
             } else if (paramType == FileDetail.class) {
                 arguments[i] = resolveFile(parameter.getName(), request);
-            } else {
-                String paramName = parameter.getName();
-                
-                String paramValue = request.getParameter(paramName);
-                
+            } else if (checkType(paramType)) {
+                String paramValue = request.getParameter(parameter.getName());
                 arguments[i] = convertType(paramValue, paramType);
+            } else {
+                try {
+                    Object obj = paramType.getDeclaredConstructor().newInstance();
+                    arguments[i] = buildObject(request, obj);
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalArgumentException(
+                            "Impossible de construire le paramètre objet '" + parameter.getName()
+                                    + "' de type " + paramType.getName(), e);
+                }
             }
         }
         return arguments;
+    }
+
+    public Object buildObject(HttpServletRequest request, Object obj) throws IllegalAccessException {
+        Class<?> clazz = obj.getClass();
+        Field[] attributes = clazz.getDeclaredFields();
+        for (Field field : attributes) {
+            String value = request.getParameter(field.getName());
+            if (value == null || java.lang.reflect.Modifier.isStatic(field.getModifiers())
+                    || field.isSynthetic()) {
+                continue;
+            }
+
+            if (!checkType(field.getType())) {
+                throw new IllegalArgumentException(
+                        "Le champ '" + field.getName() + "' de " + clazz.getName()
+                                + " n'est pas d'un type simple pris en charge");
+            }
+
+            field.setAccessible(true);
+            field.set(obj, convertType(value, field.getType()));
+        }
+        return obj;
     }
 
     private FileDetail resolveFile(String parameterName, HttpServletRequest request) {
@@ -251,8 +306,17 @@ public class Utils {
 
         try {
             Part part = request.getPart(parameterName);
+            if (part == null) {
+                for (Part multipartPart : request.getParts()) {
+                    if (multipartPart.getSubmittedFileName() != null
+                            && !multipartPart.getSubmittedFileName().isBlank()) {
+                        part = multipartPart;
+                        break;
+                    }
+                }
+            }
             return FileDetail.fromPart(part);
-        } catch (IOException | ServletException e) {
+        } catch (IOException | ServletException | IllegalStateException e) {
             throw new IllegalArgumentException(
                     "Impossible de lire le fichier multipart '" + parameterName + "'", e);
         }

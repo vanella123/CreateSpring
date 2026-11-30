@@ -55,3 +55,6 @@ En fait en ce moment j'ai du mal à me concentrer alors j'éloigne mon télépho
 
 
 ## ================== sprint 8 ===================
+- creer une fonction afin que model and view peut recevoir une objet 
+- creer une classe MapFile : 
+- Fonction : \
