@@ -4,6 +4,7 @@ import jakarta.servlet.*;
 import jakarta.servlet.http.*;
 import jakarta.servlet.annotation.*;
 import java.util.*;
+import annotation.Auth;
 import annotation.Controller;
 import utils.UrlMethod;
 import utils.UrlMethodMapping;
@@ -15,11 +16,22 @@ public class FrontControllerServlet extends HttpServlet {
     private List<String> listClass;
     private Map<UrlMethod, UrlMethodMapping> mapping;
     private Utils utils;
+    private String authSessionAttribute;
 
     @Override
     public void init() throws ServletException {
         utils = new Utils(getServletContext());
         mapping = (Map<UrlMethod, UrlMethodMapping>) getServletContext().getAttribute("routes");
+        boolean authRequired = mapping != null && mapping.values().stream()
+                .anyMatch(route -> route.getMethod().isAnnotationPresent(Auth.class));
+        if (authRequired) {
+            authSessionAttribute = getServletConfig().getInitParameter("auth.session.attribute");
+            if (authSessionAttribute == null || authSessionAttribute.isBlank()) {
+                throw new ServletException(
+                        "Le paramètre init-param 'auth.session.attribute' est requis pour les routes @Auth.");
+            }
+            authSessionAttribute = authSessionAttribute.trim();
+        }
     }
 
     protected void processRequest(HttpServletRequest request, HttpServletResponse response) 
@@ -34,6 +46,12 @@ public class FrontControllerServlet extends HttpServlet {
             // Si la route existe, on traite. Sinon, on affiche le dashboard.
             if (mapping != null && mapping.containsKey(urlKey)) {
                 UrlMethodMapping routeMapping = mapping.get(urlKey);
+
+                if (routeMapping.getMethod().isAnnotationPresent(Auth.class)
+                        && !isAuthenticated(request)) {
+                    response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Authentification requise.");
+                    return;
+                }
                 
                 // Étape A : Exécuter le contrôleur
                 Object result = utils.executeController(routeMapping, request, response);
@@ -48,6 +66,20 @@ public class FrontControllerServlet extends HttpServlet {
             utils.handleError(response, e);
         }
     } 
+
+    private boolean isAuthenticated(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        if (session == null) {
+            return false;
+        }
+
+        Object authentication = session.getAttribute(authSessionAttribute);
+        if (authentication == null || Boolean.FALSE.equals(authentication)) {
+            return false;
+        }
+        return !(authentication instanceof String value) || !value.isBlank();
+    }
+
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
