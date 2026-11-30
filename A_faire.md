@@ -123,7 +123,6 @@ vita ny invoke de mila atao à jour le httpsession
 tazonmina ny anarany le variable nasina any le Map de in aveo no tsindrina amny in le httpsession rhf vita le invoke any le session 
 tsindrina => bouclena fotsiny loa,tanjona mba tsy misy httppSession direct be any amny le développeur ,
 le session loa no atao fa mbola tsy atao le instance loa 
-de jerena ny coté performance am larobia
 
 ## sprint 10 : 
 method d'action , controller developpeur associena am url , misy amle methode reny tsy maintsy connecte vo afaka miexecuter azy 
