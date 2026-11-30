@@ -25,6 +25,7 @@ import org.reflections.scanners.Scanners;
 import entity.* ; 
 public class Utils {
     private ServletContext servletContext;
+    private final Map<Class<?>, Object> controllerInstances = new HashMap<>();
 
     public Utils(ServletContext servletContext) {
         this.servletContext = servletContext;
@@ -182,12 +183,21 @@ public class Utils {
     public Object executeController(UrlMethodMapping routeMapping, HttpServletRequest request, HttpServletResponse response) 
             throws Exception {
         
-        Object controllerInstance = routeMapping.getControllerClass()
-                                                .getDeclaredConstructor()
-                                                .newInstance();
+        Object controllerInstance = getControllerInstance(routeMapping.getControllerClass());
         
         Object[] methodArguments = resolveArguments(routeMapping.getMethod(), request, response);
         return routeMapping.getMethod().invoke(controllerInstance, methodArguments);
+    }
+
+    private Object getControllerInstance(Class<?> controllerClass) throws ReflectiveOperationException {
+        synchronized (controllerInstances) {
+            Object controllerInstance = controllerInstances.get(controllerClass);
+            if (controllerInstance == null) {
+                controllerInstance = controllerClass.getDeclaredConstructor().newInstance();
+                controllerInstances.put(controllerClass, controllerInstance);
+            }
+            return controllerInstance;
+        }
     }
 
     // Méthode utilitaire pour convertir les paramètres HTTP (String) dans les types Java courants
