@@ -25,7 +25,7 @@ public class FrontControllerServlet extends HttpServlet {
         boolean authRequired = mapping != null && mapping.values().stream()
                 .anyMatch(route -> route.getMethod().isAnnotationPresent(Auth.class));
         if (authRequired) {
-            authSessionAttribute = getServletConfig().getInitParameter("auth.session.attribute");
+            authSessionAttribute = getServletConfig().getInitParameter("auth");
             if (authSessionAttribute == null || authSessionAttribute.isBlank()) {
                 throw new ServletException(
                         "Le paramètre init-param 'auth.session.attribute' est requis pour les routes @Auth.");
