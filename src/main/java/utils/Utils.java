@@ -404,7 +404,8 @@ public class Utils {
         return file.save(Path.of(directory));
     }
 
-    public void handleResult(Object result, HttpServletRequest request, HttpServletResponse response) 
+    public void handleResult(Object result, UrlMethodMapping routeMapping,
+            HttpServletRequest request, HttpServletResponse response)
             throws Exception {
         
         if (result instanceof ModelAndView) {
@@ -418,11 +419,22 @@ public class Utils {
             }
             request.getRequestDispatcher(viewPath).forward(request, response);
             
-        } else if (result instanceof String) {
-            // Affichage direct du texte
-            try (PrintWriter out = response.getWriter()) {
-                out.println(result);
+        } else {
+            String view = routeMapping.getMethod().getAnnotation(UrlMapping.class).view();
+            if (!view.isBlank()) {
+                request.setAttribute("result", result);
+                request.getRequestDispatcher(resolveView(view)).forward(request, response);
+                return;
             }
+            if (result instanceof String) {
+                try (PrintWriter out = response.getWriter()) {
+                    out.println(result);
+                }
+                return;
+            }
+            throw new IllegalStateException(
+                    "La route " + routeMapping.getMethod().getName()
+                            + " doit définir une vue dans @UrlMapping(view = \"...\").");
         }
     }
 
@@ -480,11 +492,11 @@ public class Utils {
                     out.println("<td><span class='method " + methodClass + "'>" + urlKey.getMethod() + "</span></td>");
                     out.println("<td>" + mappingVal.getControllerClass().getName() + "</td>");
                     out.println("<td><code>" + mappingVal.getMethod().getName() + "()</code></td>");
-                    out.println("</tr>");
+                  out.println("</tr>");
                 }
                 out.println("</tbody>");
                 out.println("</table>");
-            }
+              }
             out.println("</body>");
             out.println("</html>");
         }

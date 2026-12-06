@@ -2,6 +2,7 @@ utils/Utils.class
 utils/UrlMethod.class
 listener/FrameworkContextListener.class
 annotation/Auth.class
+db/DatabaseConfig.class
 entity/MySession.class
 annotation/ApiRest.class
 entity/MapFile.class

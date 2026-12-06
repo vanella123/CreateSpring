@@ -7,5 +7,5 @@ import java.lang.annotation.*;
 public @interface UrlMapping {
     String url(); // Permet de passer une variable, par exemple @GetMapping(value = "/accueil")
     String method(); 
-    
+    String view() default "";
 } 

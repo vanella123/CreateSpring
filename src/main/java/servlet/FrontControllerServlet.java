@@ -57,7 +57,7 @@ public class FrontControllerServlet extends HttpServlet {
                 Object result = utils.executeController(routeMapping, request, response);
                 
                 // Étape B : Traiter et afficher le résultat
-                utils.handleResult(result, request, response);
+                utils.handleResult(result, routeMapping, request, response);
             } else {
                 utils.showDashboard(request, response, requestURI , mapping);
             }
