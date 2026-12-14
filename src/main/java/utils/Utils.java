@@ -1,5 +1,6 @@
 package utils;
 
+import annotation.ApiRest;
 import annotation.UrlMapping;
 import entity.ModelAndView;
 import entity.MySession;
@@ -9,6 +10,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import jakarta.servlet.http.Part;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -26,6 +28,7 @@ import java.util.Set;
 import org.reflections.Reflections;
 import org.reflections.scanners.Scanners;
 public class Utils {
+    private static final ObjectMapper JSON_MAPPER = new ObjectMapper();
     private ServletContext servletContext;
     private final Map<Class<?>, Object> controllerInstances = new HashMap<>();
 
@@ -79,7 +82,6 @@ public class Utils {
                     }
                 }
             }
-            
             if (!routeTrouvee) {
                 response.add("Erreur 404 : Aucune méthode ne correspond à l'URL " + requestURI);
                 response.add("Voici la liste des routes disponibles dans l'application : ");
@@ -407,7 +409,18 @@ public class Utils {
     public void handleResult(Object result, UrlMethodMapping routeMapping,
             HttpServletRequest request, HttpServletResponse response)
             throws Exception {
-        
+        if (routeMapping.getMethod().isAnnotationPresent(ApiRest.class)) {
+            response.setContentType("application/json;charset=UTF-8");
+            response.getWriter().write(JSON_MAPPER.writeValueAsString(result));
+            return;
+        }
+
+        if (result instanceof String text && text.startsWith("redirect:/")) {
+            response.sendRedirect(
+                request.getContextPath() + text.substring("redirect:".length())
+            );
+            return;
+        }
         if (result instanceof ModelAndView) {
             ModelAndView mv = (ModelAndView) result;
             String viewPath = resolveView(mv.getView());

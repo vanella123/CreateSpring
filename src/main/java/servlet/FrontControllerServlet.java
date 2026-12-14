@@ -5,6 +5,7 @@ import jakarta.servlet.http.*;
 import jakarta.servlet.annotation.*;
 import java.util.*;
 import annotation.Auth;
+import annotation.ApiRest;
 import annotation.Controller;
 import utils.UrlMethod;
 import utils.UrlMethodMapping;
@@ -52,7 +53,7 @@ public class FrontControllerServlet extends HttpServlet {
                     response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Authentification requise.");
                     return;
                 }
-                
+
                 // Étape A : Exécuter le contrôleur
                 Object result = utils.executeController(routeMapping, request, response);
                 
